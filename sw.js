@@ -1,1 +1,4 @@
-const C='opening-lab-v1';self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./','index.html','manifest.json','icon.png']))));self.addEventListener('fetch',e=>{if(e.request.method==='GET')e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request)))});
+const CACHE='opening-lab-v2';
+self.addEventListener('install',event=>{event.waitUntil((async()=>{const c=await caches.open(CACHE);await c.addAll(['./','index.html','manifest.json','icon.png']);await self.skipWaiting()})())});
+self.addEventListener('activate',event=>{event.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith('opening-lab-')&&key!==CACHE)await caches.delete(key);await self.clients.claim()})())});
+self.addEventListener('fetch',event=>{if(event.request.method!=='GET'||new URL(event.request.url).origin!==self.location.origin)return;event.respondWith((async()=>{const c=await caches.open(CACHE);try{const response=await fetch(event.request);if(response.ok)await c.put(event.request,response.clone());return response}catch(e){return await c.match(event.request)|| (event.request.mode==='navigate'?await c.match('index.html'):Response.error())}})())});
